@@ -141,6 +141,7 @@ async function fetchHistoricalData(ticker) {
 function toggleLoading(show) {
     const overlay = document.getElementById('loading-overlay');
     if (overlay) {
+        // Find the icon and ensure it spins only when loading
         const icon = overlay.querySelector('i');
         if (icon) {
             if (show) {
@@ -156,10 +157,10 @@ function toggleLoading(show) {
 
 async function fetchDataAndInitialize() {
     try {
-        toggleLoading(true); 
+        toggleLoading(true); // <-- SHOW SPINNER
         document.querySelector('#chatbot-messages span').textContent = "Attempting to fetch live data (via PHP proxy)...";
         
-        let liveTickers = RELIABLE_TICKERS; 
+        let liveTickers = RELIABLE_TICKERS; // Start with the known list
         let successCount = 0;
 
         // 1. Fetch Master Stock List (List of all tickers)
@@ -242,10 +243,11 @@ async function fetchDataAndInitialize() {
             };
         }
 
+
         // 5. Final initialization and display update
         companies.forEach(company => populateFinancialData(company.ticker, company));
         
-        setupSearch(); 
+        setupSearch(); // <-- FIX: Reinstated and fixed setupSearch
         loadScreensPage(); 
         
         document.querySelector('#chatbot-messages span').textContent = 
@@ -260,10 +262,10 @@ async function fetchDataAndInitialize() {
         stockData = [...companies];
         filteredStocks = [...stockData];
         companies.forEach(company => populateFinancialData(company.ticker, company));
-        setupSearch(); 
+        setupSearch(); // <-- FIX: Reinstated and fixed setupSearch
         loadScreensPage(); 
     } finally {
-        toggleLoading(false); 
+        toggleLoading(false); // <-- HIDE SPINNER
     }
 }
 
@@ -328,7 +330,7 @@ function initializeApp() {
     loadScreensPage(); 
     setupChatbot();
     setupModalLogin(); 
-    updateMarketSummary(); // <-- NEW CALL for widget data
+    updateMarketSummary(); // <-- NEW CALL
     document.querySelector('#chatbot-messages span').textContent = "Demo data loaded. Searching for live updates...";
 
     // 2. RUN LIVE API FETCH to UPDATE the data
@@ -396,12 +398,12 @@ function setupSearch() {
         ).slice(0, 10);
         
         dropdown.innerHTML = matches.map(company => `
-            <div class="search-item" onclick="selectCompany('${company.ticker}')">
-                <div><div class="search-item-name">${company.name}</div>
-                <div class="search-item-ticker">${company.ticker}</div></div>
-                <div class="price">${formatCurrency(company.price)}</div>
+            <div class="search-item p-3 flex justify-between items-center cursor-pointer transition duration-100 hover:bg-gray-100 border-b border-gray-200" onclick="selectCompany('${company.ticker}')">
+                <div><div class="search-item-name font-semibold text-gray-800">${company.name}</div>
+                <div class="search-item-ticker text-sm text-gray-600">${company.ticker}</div></div>
+                <div class="price bg-blue-600 text-white px-2 py-0.5 rounded text-base font-semibold">${formatCurrency(company.price)}</div>
             </div>
-        `).join('') || '<div class="search-item">No companies found</div>';
+        `).join('') || '<div class="search-item p-3 text-gray-500">No companies found</div>';
         dropdown.style.display = 'block';
     });
     
@@ -433,7 +435,7 @@ window.selectCompany = function(ticker) {
         const iconHtml = `<i class="fas ${iconClass} change-indicator"></i>`;
 
         changeElement.innerHTML = `${iconHtml} ${change > 0 ? '+' : ''}${change.toFixed(2)}%`; // Use innerHTML to inject the icon
-        changeElement.className = `change ${change >= 0 ? 'positive' : 'negative'}`;
+        changeElement.className = `change font-semibold text-lg ${change >= 0 ? 'text-green-600' : 'text-red-600'}`;
 
 
         if (data) {
@@ -465,9 +467,9 @@ window.selectCompany = function(ticker) {
             document.getElementById('revenue').textContent = 'N/A';
             document.getElementById('net-profit').textContent = 'N/A';
 
-            document.getElementById('profit-loss-data').innerHTML = '<tr><td colspan="6" class="text-center">Data Unavailable</td></tr>';
-            document.getElementById('balance-sheet-data').innerHTML = '<tr><td colspan="6" class="text-center">Data Unavailable</td></tr>';
-            document.getElementById('cash-flow-data').innerHTML = '<tr><td colspan="6" class="text-center">Data Unavailable</td></tr>';
+            document.getElementById('profit-loss-data').innerHTML = '<tr><td colspan="6" class="text-center p-4">Data Unavailable</td></tr>';
+            document.getElementById('balance-sheet-data').innerHTML = '<tr><td colspan="6" class="text-center p-4">Data Unavailable</td></tr>';
+            document.getElementById('cash-flow-data').innerHTML = '<tr><td colspan="6" class="text-center p-4">Data Unavailable</td></tr>';
         }
         
         showPage('company');
@@ -479,7 +481,7 @@ window.selectCompany = function(ticker) {
 window.loadChart = function(period) {
     if (currentCompany) {
         loadPriceChart(currentCompany, period);
-        document.querySelectorAll('.chart-controls .chart-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.chart-controls button').forEach(btn => btn.classList.remove('active'));
         document.querySelector(`.chart-controls button[onclick="loadChart('${period}')"]`)?.classList.add('active');
     }
 }
@@ -495,7 +497,7 @@ function loadPriceChart(ticker, period) {
         // Find the parent element to replace the canvas with a message
         const container = ctx ? ctx.parentElement : document.querySelector('.chart-section .chart-container');
         if (container) {
-            container.innerHTML = '<p class="text-center" style="padding: 2rem;">Historical price data not available for this period.</p>';
+            container.innerHTML = '<p class="text-center p-8">Historical price data not available for this period.</p>';
         }
         return;
     }
@@ -642,7 +644,7 @@ function loadPeerComparison(ticker) {
     const currentStock = stockData.find(s => s.ticker === ticker);
     const tbody = document.getElementById('peer-comparison-data');
     if (!tbody || !currentStock) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center">Peer data unavailable.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center p-4">Peer data unavailable.</td></tr>';
         return;
     }
     
@@ -650,13 +652,13 @@ function loadPeerComparison(ticker) {
     const comparisonData = stockData.filter(s => s.sector === currentStock.sector);
     
     tbody.innerHTML = comparisonData.map((stock, index) => `
-        <tr onclick="selectCompany('${stock.ticker}')">
-            <td class="company-cell">${stock.name}${stock.ticker === currentStock.ticker ? ' (Current)' : ''}</td>
-            <td class="number-cell">${formatCurrency(stock.marketCap)}</td>
-            <td class="number-cell">${stock.pe?.toFixed(1) || 'N/A'}</td>
-            <td class="number-cell">${stock.roe?.toFixed(1) || 'N/A'}%</td>
-            <td class="number-cell ${stock.salesGrowth > 15 ? 'positive' : 'negative'}">${stock.salesGrowth?.toFixed(1) || 'N/A'}%</td>
-            <td class="number-cell">${(Math.random() * 0.8 + 0.1).toFixed(2)}</td>
+        <tr onclick="selectCompany('${stock.ticker}')" class="cursor-pointer hover:bg-gray-100 transition duration-150">
+            <td class="company-cell font-semibold text-blue-600 p-3 border-b border-gray-100">${stock.name}${stock.ticker === currentStock.ticker ? ' (Current)' : ''}</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${formatCurrency(stock.marketCap)}</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${stock.pe?.toFixed(1) || 'N/A'}</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${stock.roe?.toFixed(1) || 'N/A'}%</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100 ${stock.salesGrowth > 15 ? 'text-green-600' : 'text-red-600'}">${stock.salesGrowth?.toFixed(1) || 'N/A'}%</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${(Math.random() * 0.8 + 0.1).toFixed(2)}</td>
         </tr>
     `).join('');
 }
@@ -665,39 +667,41 @@ function loadPeerComparison(ticker) {
 function loadFinancialTable(tableId, data) {
     const tbody = document.getElementById(tableId);
     if (!tbody || !data || data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center">No Data Available</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center p-4">No Data Available</td></tr>';
         return;
     }
     
     tbody.innerHTML = data.map(row => `
-        <tr>
-            <td style="font-weight: 600;">${row.item}</td>
-            <td class="number-cell">${formatCurrency(row[2024])}</td>
-            <td class="number-cell">${formatCurrency(row[2023])}</td>
-            <td class="number-cell">${formatCurrency(row[2022])}</td>
-            <td class="number-cell">${formatCurrency(row[2021])}</td>
-            <td class="number-cell">${formatCurrency(row[2020])}</td>
+        <tr class="hover:bg-gray-100 transition duration-150">
+            <td class="font-semibold p-3 border-b border-gray-100">${row.item}</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${formatCurrency(row[2024])}</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${formatCurrency(row[2023])}</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${formatCurrency(row[2022])}</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${formatCurrency(row[2021])}</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${formatCurrency(row[2020])}</td>
         </tr>
     `).join('');
 }
 
 // Tab switching
 window.showTab = function(event, tabName, reset = false) {
-    document.querySelectorAll('.tabs .tab').forEach(tab => tab.classList.remove('active'));
+    document.querySelectorAll('.tabs button').forEach(tab => tab.classList.remove('bg-blue-600', 'text-white'));
+    document.querySelectorAll('.tabs button').forEach(tab => tab.classList.add('bg-gray-100', 'text-gray-600'));
     document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
     
     const targetTab = reset 
-        ? document.querySelector(`.tabs .tab[onclick*="'${tabName}'"]`)
+        ? document.querySelector(`.tabs button[onclick*="'${tabName}'"]`)
         : event?.target;
         
-    targetTab?.classList.add('active');
+    targetTab?.classList.remove('bg-gray-100', 'text-gray-600');
+    targetTab?.classList.add('bg-blue-600', 'text-white');
     document.getElementById(tabName + '-tab')?.classList.add('active');
 }
 
 // Screens page logic
 function loadScreensPage() {
     if (stockData.length === 0) {
-        document.getElementById('stock-table-body').innerHTML = '<tr><td colspan="8" class="text-center">No Stock Data Available.</td></tr>'; // colspan updated
+        document.getElementById('stock-table-body').innerHTML = '<tr><td colspan="8" class="text-center p-4">No Stock Data Available.</td></tr>';
         return;
     }
     applyPresetFilter('all');
@@ -755,7 +759,7 @@ window.applyCustomFilter = function() {
         document.getElementById('results-title').textContent = 'Custom Filter Results';
         displayStocks(filtered);
     } catch (error) {
-        alert("Invalid query syntax. Please check your filter statement.");
+        alert("Invalid query syntax. Please check your filter statement. Ensure field names (MarketCap, PE, ROE, Dividend, Growth, SalesGrowth, Price) are spelled correctly.");
         console.error("Query Error:", error);
     }
 }
@@ -778,13 +782,13 @@ function evaluateQuery(query, stock) {
     }
 } 
 
-// Display stocks in table (UPDATED for new columns)
+// Display stocks in table
 function displayStocks(stocks) {
     const tbody = document.getElementById('stock-table-body');
     if (!tbody) return;
     
     if (stocks.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center">No results matched the filter criteria.</td></tr>'; // colspan updated
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center p-4">No results matched the filter criteria.</td></tr>';
         document.getElementById('results-count').textContent = `0 companies found`;
         return;
     }
@@ -794,15 +798,15 @@ function displayStocks(stocks) {
     const pageStocks = stocks.slice(startIndex, startIndex + itemsPerPage);
     
     tbody.innerHTML = pageStocks.map(stock => `
-        <tr onclick="selectCompany('${stock.ticker}')">
-            <td class="company-cell">${stock.name}</td>
-            <td class="number-cell">${formatCurrency(stock.marketCap)}</td>
-            <td class="number-cell">${stock.pe?.toFixed(1) || 'N/A'}</td>
-            <td class="number-cell">${stock.roe?.toFixed(1) || 'N/A'}%</td>
-            <td class="number-cell">${stock.dividend?.toFixed(1) || 'N/A'}%</td>
-            <td class="number-cell ${stock.growth > 15 ? 'positive' : ''}">${stock.growth?.toFixed(1) || 'N/A'}%</td>
-            <td class="number-cell ${stock.salesGrowth > 15 ? 'positive' : ''}">${stock.salesGrowth?.toFixed(1) || 'N/A'}%</td>
-            <td class="number-cell">${formatCurrency(stock.price)}</td>
+        <tr onclick="selectCompany('${stock.ticker}')" class="cursor-pointer transition duration-150 hover:bg-gray-100">
+            <td class="company-cell font-semibold text-blue-600 p-3 border-b border-gray-100">${stock.name}</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${formatCurrency(stock.marketCap)}</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${stock.pe?.toFixed(1) || 'N/A'}</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${stock.roe?.toFixed(1) || 'N/A'}%</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${stock.dividend?.toFixed(1) || 'N/A'}%</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100 ${stock.growth > 15 ? 'text-green-600' : 'text-red-600'}">${stock.growth?.toFixed(1) || 'N/A'}%</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100 ${stock.salesGrowth > 15 ? 'text-green-600' : 'text-red-600'}">${stock.salesGrowth?.toFixed(1) || 'N/A'}%</td>
+            <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${formatCurrency(stock.price)}</td>
         </tr>
     `).join('');
     
@@ -866,7 +870,7 @@ function loadPortfolioChart() {
     if (chartInstances.portfolio) chartInstances.portfolio.destroy();
     
     if (portfolioData.performance.length === 0) {
-        if(ctx) ctx.parentElement.innerHTML = '<p class="text-center">Portfolio performance data is not available.</p>';
+        if(ctx) ctx.parentElement.innerHTML = '<p class="text-center p-4">Portfolio performance data is not available.</p>';
         return;
     }
 
@@ -886,7 +890,7 @@ function loadPortfolioChart() {
 function loadHoldingsData() {
     const tbody = document.getElementById('holdings-data');
     if (!tbody || portfolioData.holdings.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center">No Holdings Found</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center p-4">No Holdings Found</td></tr>';
         return;
     }
     
@@ -897,15 +901,15 @@ function loadHoldingsData() {
         const pnlPercent = (pnl / investedValue) * 100;
         
         return `
-            <tr onclick="selectCompany('${holding.ticker}')">
-                <td class="company-cell">${holding.name}</td>
-                <td class="number-cell">${holding.qty}</td>
-                <td class="number-cell">${formatCurrency(holding.avgPrice)}</td>
-                <td class="number-cell">${formatCurrency(holding.currentPrice)}</td>
-                <td class="number-cell ${pnl >= 0 ? 'positive' : 'negative'}">
+            <tr onclick="selectCompany('${holding.ticker}')" class="cursor-pointer transition duration-150 hover:bg-gray-100">
+                <td class="company-cell font-semibold text-blue-600 p-3 border-b border-gray-100">${holding.name}</td>
+                <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${holding.qty}</td>
+                <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${formatCurrency(holding.avgPrice)}</td>
+                <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${formatCurrency(holding.currentPrice)}</td>
+                <td class="number-cell text-right font-medium p-3 border-b border-gray-100 ${pnl >= 0 ? 'text-green-600' : 'text-red-600'}">
                     ${formatCurrency(pnl)} (${pnlPercent.toFixed(1)}%)
                 </td>
-                <td class="number-cell">${holding.weight.toFixed(1)}%</td>
+                <td class="number-cell text-right font-medium p-3 border-b border-gray-100">${holding.weight.toFixed(1)}%</td>
             </tr>
         `;
     }).join('');
@@ -937,11 +941,11 @@ function updatePortfolioSummary() {
     
     document.getElementById('portfolio-day-pnl').textContent = `${dayPnl >= 0 ? '+' : ''}${formatCurrency(dayPnl)}`;
     document.getElementById('portfolio-day-percent').textContent = `${dayPnl >= 0 ? '+' : ''}${dayPnlPercent.toFixed(2)}%`;
-    document.getElementById('portfolio-day-pnl').parentElement.querySelector('.portfolio-change').className = `portfolio-change ${dayPnl >= 0 ? 'positive' : 'negative'}`;
+    document.getElementById('portfolio-day-pnl').parentElement.querySelector('.portfolio-change').className = `portfolio-change font-semibold text-base ${dayPnl >= 0 ? 'text-green-600' : 'text-red-600'}`;
 
     document.getElementById('portfolio-absolute-pnl').textContent = `${totalPnl >= 0 ? '+' : ''}${formatCurrency(totalPnl)}`;
     document.getElementById('portfolio-absolute-percent').textContent = `${totalPnl >= 0 ? '+' : ''}${totalPnlPercent.toFixed(2)}%`;
-    document.getElementById('portfolio-absolute-pnl').parentElement.querySelector('.portfolio-change').className = `portfolio-change ${totalPnl >= 0 ? 'positive' : 'negative'}`;
+    document.getElementById('portfolio-absolute-pnl').parentElement.querySelector('.portfolio-change').className = `portfolio-change font-semibold text-base ${totalPnl >= 0 ? 'text-green-600' : 'text-red-600'}`;
 }
 
 // NEW: Market Summary Update
@@ -957,15 +961,17 @@ function updateMarketSummary() {
     const niftyPrice = niftyBase * (1 + niftyChangeRaw / 100);
 
     const formatChange = (change) => `${change >= 0 ? '+' : ''}${change.toFixed(2)}%`;
-    const getColorClass = (change) => change >= 0 ? 'positive' : 'negative';
+    const getColorClass = (change) => change >= 0 ? 'text-green-600' : 'text-red-600';
 
     document.getElementById('index-sensex-price').textContent = sensexPrice.toFixed(2);
     document.getElementById('index-sensex-change').textContent = formatChange(sensexChangeRaw);
-    document.getElementById('index-sensex-change').className = `change ${getColorClass(sensexChangeRaw)}`;
+    document.getElementById('index-sensex-change').classList.remove('text-green-600', 'text-red-600');
+    document.getElementById('index-sensex-change').classList.add(getColorClass(sensexChangeRaw));
 
     document.getElementById('index-nifty-price').textContent = niftyPrice.toFixed(2);
     document.getElementById('index-nifty-change').textContent = formatChange(niftyChangeRaw);
-    document.getElementById('index-nifty-change').className = `change ${getColorClass(niftyChangeRaw)}`;
+    document.getElementById('index-nifty-change').classList.remove('text-green-600', 'text-red-600');
+    document.getElementById('index-nifty-change').classList.add(getColorClass(niftyChangeRaw));
 }
 
 
@@ -1036,9 +1042,12 @@ function addChatMessage(message, sender) {
     const messagesContainer = document.getElementById('chatbot-messages');
     if (!messagesContainer) return;
     const messageDiv = document.createElement('div');
-    messageDiv.className = `message ${sender}-message`;
+    messageDiv.className = `message ${sender}-message flex items-start space-x-2 max-w-[90%] ${sender === 'user' ? 'self-end flex-row-reverse space-x-reverse' : 'self-start'}`;
     const icon = sender === 'bot' ? 'fa-robot' : 'fa-user';
-    messageDiv.innerHTML = `<i class=\"fas ${icon}\"></i><span>${message}</span>`;
+    const bgColor = sender === 'bot' ? 'bg-gray-100' : 'bg-blue-600 text-white';
+    const iconBg = sender === 'bot' ? 'bg-blue-600' : 'bg-gray-600';
+
+    messageDiv.innerHTML = `<i class="fas ${icon} ${iconBg} text-white p-1.5 rounded-full w-6 h-6 flex items-center justify-center text-xs flex-shrink-0"></i><span class="p-2 rounded-lg text-sm leading-snug ${bgColor}">${message}</span>`;
     messagesContainer.appendChild(messageDiv);
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
 }
